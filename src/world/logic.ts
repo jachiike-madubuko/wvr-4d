@@ -33,6 +33,11 @@ export function isBlockUnlocked(
 ): boolean {
   if (index < 0 || index >= blocks.length) return false;
   if (index === 0) return true;
+  if (blocks[0]?.demo === true) {
+    if (blocks[index].demo || index === 5) return true;
+    const prev = blocks[index - 1];
+    return prev ? completedIds.includes(prev.id) : true;
+  }
   const completed = new Set(completedIds);
   for (let i = 0; i < index; i += 1) {
     if (!completed.has(blocks[i].id)) {

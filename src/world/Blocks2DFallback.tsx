@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { worldAudio } from "./audio";
 import { PadlockIcon } from "./components/PadlockIcon";
@@ -45,7 +47,7 @@ export function Blocks2DFallback({
   };
 
   return (
-    <main className="fixed inset-0 overflow-y-auto bg-[#070b14] px-4 pb-16 pt-24 sm:px-8">
+    <main className="absolute inset-0 overflow-y-auto bg-[#070b14] px-4 pb-16 pt-24 sm:px-8">
       <div className="mx-auto max-w-4xl">
         <div className="mb-8 flex flex-col gap-1.5">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-400">
@@ -87,12 +89,6 @@ export function Blocks2DFallback({
                     <span>{face.kicker}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">Stop {idx + 1}</span>
-                    {block.standardCode && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{block.standardCode}</span>
-                      </>
-                    )}
                   </div>
 
                   <span

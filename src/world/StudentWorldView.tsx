@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Component,
   useCallback,
@@ -139,6 +141,8 @@ export function StudentWorldView({
   onBlockOpen,
   onLockedTap,
   onRequest2DFallback,
+  hideTopBar = false,
+  renderBlockOverlay,
   standalone = false,
   onBiomeChange,
   onGradeChange,
@@ -205,6 +209,22 @@ export function StudentWorldView({
   const allCompleted = blocks.length > 0 && completedIds.length >= blocks.length;
   const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
 
+  const prevStudentIdRef = useRef<string>(student.id);
+
+  // Reset active stop & close transient modals cleanly when switching students on a shared tablet
+  useEffect(() => {
+    if (prevStudentIdRef.current !== student.id) {
+      prevStudentIdRef.current = student.id;
+      const nextStop = getActiveStopIndex(completedIds, blocks);
+      setParkedStopIndex(nextStop);
+      setTargetStopIndex(nextStop);
+      setOpenStopIndex(null);
+      setShowVictoryModal(false);
+      setIsInventoryOpen(false);
+      setToastState(null);
+    }
+  }, [student.id, completedIds, blocks]);
+
   // Keep parked stop aligned when grade changes or progress resets
   useEffect(() => {
     if (completedIds.length === 0) {
@@ -214,8 +234,9 @@ export function StudentWorldView({
     }
   }, [completedIds.length, grade]);
 
-  // Mirror state machine to document.body.dataset.state
+  // Mirror state machine to document.body.dataset.state in standalone mode only
   useEffect(() => {
+    if (!standalone) return;
     if (showTitle) {
       document.body.dataset.state = "title";
     } else if (showVictoryModal) {
@@ -225,7 +246,10 @@ export function StudentWorldView({
     } else {
       document.body.dataset.state = "playing";
     }
-  }, [showTitle, showVictoryModal, openStopIndex]);
+    return () => {
+      delete document.body.dataset.state;
+    };
+  }, [standalone, showTitle, showVictoryModal, openStopIndex]);
 
   const showToast = useCallback((message: string, kind: "locked" | "unlock" = "locked") => {
     setToastState({ message, kind });
@@ -434,9 +458,13 @@ export function StudentWorldView({
     setWebglUnavailableReason(
       "3D graphics are unavailable on this browser. Switched cleanly to 2D Blocks.",
     );
+    if (!standalone && onRequest2DFallback) {
+      onRequest2DFallback();
+      return;
+    }
     setViewMode("2d");
     onRequest2DFallback?.();
-  }, [onRequest2DFallback]);
+  }, [standalone, onRequest2DFallback]);
 
   // Global keyboard shortcuts: Enter/Space to start or open/advance stop
   useEffect(() => {
@@ -528,7 +556,7 @@ export function StudentWorldView({
       {/* Atmospheric Diegetic In-World Awakening Title Screen */}
       {showTitle && (
         <div
-          className="fixed inset-0 z-30 flex flex-col justify-between p-6 sm:p-10"
+          className="absolute inset-0 z-30 flex flex-col justify-between p-6 sm:p-10"
           style={{
             background:
               "linear-gradient(105deg, rgba(6, 11, 24, 0.84) 0%, rgba(6, 11, 24, 0.56) 44%, rgba(6, 11, 24, 0.08) 100%)",
@@ -559,7 +587,7 @@ export function StudentWorldView({
               {lessonTitle}
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-slate-200">
-              Complete 5 sequential lesson stops along the guided trail. Switch worlds anytime — the {GRADE_LABELS[grade]} learning core stays locked.
+              {`Complete ${blocks.length} sequential lesson stops`} along the guided trail. Switch worlds anytime — the {GRADE_LABELS[grade]} learning core stays locked.
             </p>
 
             {/* Biome preview selector on title screen */}
@@ -609,8 +637,60 @@ export function StudentWorldView({
 
       {/* Playing HUD Wrapper (pointer-events: none so 3D viewport stays 100% interactive) */}
       {!showTitle && (
-        <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
-          {/* Top Bar HUD (single compact row on mobile <= 58px, full controls on sm+) */}
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
+          {/* Top Bar HUD (or compact floating top-right pills when hideTopBar is true) */}
+          {hideTopBar ? (
+            <div className="pointer-events-none flex items-center justify-end gap-2">
+              <button
+                type="button"
+                data-testid="trophy-bag-button"
+                aria-expanded={isInventoryOpen}
+                onClick={() => {
+                  if (isInventoryOpen) {
+                    setIsInventoryOpen(false);
+                  } else {
+                    handleOpenTrophyBag();
+                  }
+                }}
+                className="pointer-events-auto flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold shadow-lg transition-colors"
+                style={{
+                  backgroundColor: isInventoryOpen ? "#58b6fa" : "rgba(8, 14, 26, 0.88)",
+                  color: isInventoryOpen ? "#041628" : "#ffe566",
+                  border: isInventoryOpen
+                    ? "1px solid #58b6fa"
+                    : "1px solid rgba(255, 229, 102, 0.4)",
+                }}
+              >
+                <span>Trophy Bag</span>
+                <span
+                  className="rounded-full px-1.5 py-0.2 text-[11px] font-extrabold tabular-nums"
+                  style={{
+                    backgroundColor: isInventoryOpen
+                      ? "rgba(4, 22, 40, 0.2)"
+                      : "rgba(255, 229, 102, 0.2)",
+                  }}
+                >
+                  {activeInventory.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  handleToggleMute();
+                }}
+                aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+                className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full text-slate-200 shadow-lg transition-colors hover:bg-white/10"
+                style={{
+                  backgroundColor: "rgba(8, 14, 26, 0.88)",
+                  border: "1px solid rgba(255,255,255,0.16)",
+                }}
+              >
+                <SoundIcon muted={muted} />
+              </button>
+            </div>
+          ) : (
           <div className="pointer-events-auto flex flex-col gap-2">
             <header
               className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5"
@@ -797,6 +877,10 @@ export function StudentWorldView({
                     type="button"
                     onClick={() => {
                       setIsInventoryOpen(false);
+                      if (!standalone && onRequest2DFallback) {
+                        onRequest2DFallback();
+                        return;
+                      }
                       setViewMode("2d");
                       onRequest2DFallback?.();
                     }}
@@ -845,6 +929,10 @@ export function StudentWorldView({
                   type="button"
                   onClick={() => {
                     setIsInventoryOpen(false);
+                    if (!standalone && onRequest2DFallback && viewMode === "3d") {
+                      onRequest2DFallback();
+                      return;
+                    }
                     setViewMode((m) => (m === "3d" ? "2d" : "3d"));
                   }}
                   className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold text-slate-100"
@@ -924,6 +1012,7 @@ export function StudentWorldView({
               </div>
             )}
           </div>
+          )}
 
           {/* Toast Notification (Locked Stop or New Gear Unlocked) */}
           {toastState && (
@@ -1127,6 +1216,7 @@ export function StudentWorldView({
         <InventoryDrawer
           inventory={activeInventory}
           showingBack={showingBackCape}
+          flushTop={hideTopBar}
           onToggleSpin={() => setShowingBackCape((b) => !b)}
           onToggleEquip={handleToggleEquip}
           onUnequipAll={handleUnequipAll}
@@ -1134,25 +1224,33 @@ export function StudentWorldView({
         />
       )}
 
-      {/* 2D Pop-Out Lesson Activity Modal */}
-      {openBlock && openStopIndex !== null && (
-        <LessonOverlay
-          block={openBlock}
-          biome={biome}
-          standalone={standalone}
-          stopIndex={openStopIndex}
-          totalStops={blocks.length}
-          blocks={blocks}
-          completedIds={completedIds}
-          onComplete={handleBlockComplete}
-          onClose={() => setOpenStopIndex(null)}
-        />
-      )}
+      {/* 2D Pop-Out Lesson Activity Modal (Host override or built-in LessonOverlay) */}
+      {openBlock && openStopIndex !== null &&
+        (renderBlockOverlay ? (
+          renderBlockOverlay({
+            block: openBlock,
+            stopIndex: openStopIndex,
+            onComplete: handleBlockComplete,
+            onClose: () => setOpenStopIndex(null),
+          })
+        ) : (
+          <LessonOverlay
+            block={openBlock}
+            biome={biome}
+            standalone={standalone}
+            stopIndex={openStopIndex}
+            totalStops={blocks.length}
+            blocks={blocks}
+            completedIds={completedIds}
+            onComplete={handleBlockComplete}
+            onClose={() => setOpenStopIndex(null)}
+          />
+        ))}
 
       {/* Trail Complete Mastery Summary Modal */}
       {showVictoryModal && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center p-4"
+          className="absolute inset-0 z-40 flex items-center justify-center p-4"
           style={{ backgroundColor: "rgba(5, 8, 16, 0.78)" }}
           role="dialog"
           aria-modal="true"

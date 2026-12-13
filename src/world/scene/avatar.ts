@@ -43,6 +43,10 @@ export interface ProceduralAvatarRig {
   basketballMesh: THREE.Mesh;
   baseHalo: THREE.Mesh;
   contactShadow: THREE.Mesh;
+  faceMat: THREE.MeshStandardMaterial;
+  hairMat: THREE.MeshStandardMaterial;
+  shirtMat: THREE.MeshStandardMaterial;
+  haloMat: THREE.MeshBasicMaterial;
   castShadow: boolean;
 }
 
@@ -363,8 +367,25 @@ export function buildProceduralAvatar(
     basketballMesh,
     baseHalo,
     contactShadow,
+    faceMat,
+    hairMat,
+    shirtMat,
+    haloMat,
     castShadow,
   };
+}
+
+/**
+ * In-place avatar appearance color sync for shared-tablet student switches.
+ */
+export function syncAvatarAppearance(
+  rig: ProceduralAvatarRig,
+  appearance: WorldAvatarAppearance,
+): void {
+  rig.faceMat.color.set(appearance.face);
+  rig.hairMat.color.set(appearance.hair);
+  rig.shirtMat.color.set(appearance.shirt);
+  rig.haloMat.color.set(appearance.ringColor);
 }
 
 function clearMountChildren(group: THREE.Group): void {

@@ -1,3 +1,5 @@
+"use client";
+
 import { getCollectibleTile } from "../inventory";
 
 interface CollectibleSvgProps {

@@ -43,6 +43,37 @@ test("sequential lock gating unlocks only stop 0 initially and unlocks stops str
   assert.equal(getActiveStopIndex(["hook", "ela"], blocks), 2);
 });
 
+test("Weavr 11-block demo deck unlocks stops 0..5 initially and gates stops 6..10 sequentially", () => {
+  const base5 = composeLessonDeck("2", "space").blocks;
+  const demoDeck = Array.from({ length: 11 }, (_, idx) => {
+    const template = base5[idx % base5.length];
+    return {
+      ...template,
+      id: `stop-${idx}`,
+      demo: idx < 5,
+    };
+  });
+
+  // Stops 0..5 all start unlocked even with zero completions
+  for (let i = 0; i <= 5; i += 1) {
+    assert.equal(isBlockUnlocked(i, [], demoDeck), true, `stop ${i} should start unlocked`);
+  }
+  // Stops 6..10 start locked
+  for (let i = 6; i <= 10; i += 1) {
+    assert.equal(isBlockUnlocked(i, [], demoDeck), false, `stop ${i} should start locked`);
+  }
+
+  // Completing stop 5 unlocks stop 6 while stops 7..10 stay locked
+  assert.equal(isBlockUnlocked(6, ["stop-5"], demoDeck), true);
+  assert.equal(isBlockUnlocked(7, ["stop-5"], demoDeck), false);
+
+  // Completing stop 6 unlocks stop 7; out-of-bounds stays false
+  assert.equal(isBlockUnlocked(7, ["stop-5", "stop-6"], demoDeck), true);
+  assert.equal(isBlockUnlocked(8, ["stop-5", "stop-6"], demoDeck), false);
+  assert.equal(isBlockUnlocked(-1, [], demoDeck), false);
+  assert.equal(isBlockUnlocked(11, ["stop-10"], demoDeck), false);
+});
+
 test("problem and answer evaluators validate choices and normalized short answers", () => {
   const { blocks } = composeLessonDeck("2", "space");
   const elaBlock = blocks[1];

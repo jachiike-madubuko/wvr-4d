@@ -1,0 +1,67 @@
+.font-display {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+@keyframes weavr-burst-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bx) * 1.6), calc(-50% + var(--by) * 1.6 - 18px)) scale(0.7);
+  }
+}
+
+@keyframes weavr-lock-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes weavr-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-weavr-burst {
+  animation: weavr-burst-pop 540ms var(--ease-pin, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+.animate-weavr-shake {
+  animation: weavr-lock-shake 480ms ease-in-out;
+}
+
+.animate-weavr-card {
+  animation: weavr-card-enter 220ms var(--ease-pin, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-weavr-burst,
+  .animate-weavr-shake,
+  .animate-weavr-card {
+    animation: none !important;
+  }
+}

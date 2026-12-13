@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 export type BlockRole = "start" | "try" | "check" | "next";
 export type BlockSubject = "hook" | "ela" | "art" | "math" | "science";
@@ -124,6 +124,15 @@ export interface StudentWorldProps {
   onBlockOpen?: (blockId: string) => void;
   onLockedTap?: (blockId: string) => void;
   onRequest2DFallback?: () => void;
+  /** Hide built-in top header when embedded under Weavr's own navbar (shows floating Trophy Bag + Mute pills only) */
+  hideTopBar?: boolean;
+  /** Optional host renderer for active lesson block overlays (defaults to built-in LessonOverlay) */
+  renderBlockOverlay?: (ctx: {
+    block: WorldBlock;
+    stopIndex: number;
+    onComplete: (event: WorldBlockCompletion) => void;
+    onClose: () => void;
+  }) => ReactNode;
   /** Standalone demo preview controls (hidden when embedded in Weavr host) */
   standalone?: boolean;
   onBiomeChange?: (biome: BiomeId) => void;

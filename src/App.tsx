@@ -121,24 +121,26 @@ export default function App() {
   }, [grade]);
 
   return (
-    <StudentWorldView
-      student={student}
-      avatar={avatar}
-      biome={biome}
-      sportsBallMode={sportsBallMode}
-      grade={grade}
-      lessonTitle={lessonTitle}
-      blocks={blocks}
-      completedIds={completedIds}
-      inventory={inventory}
-      onBlockComplete={handleBlockComplete}
-      onEquipChange={handleEquipChange}
-      onRequest2DFallback={handleRequest2DFallback}
-      standalone={!isEmbedMode}
-      onBiomeChange={setBiome}
-      onGradeChange={setGrade}
-      onSportsBallModeChange={setSportsBallMode}
-      onResetProgress={handleResetProgress}
-    />
+    <div className="h-screen w-screen overflow-hidden">
+      <StudentWorldView
+        student={student}
+        avatar={avatar}
+        biome={biome}
+        sportsBallMode={sportsBallMode}
+        grade={grade}
+        lessonTitle={lessonTitle}
+        blocks={blocks}
+        completedIds={completedIds}
+        inventory={inventory}
+        onBlockComplete={handleBlockComplete}
+        onEquipChange={handleEquipChange}
+        onRequest2DFallback={handleRequest2DFallback}
+        standalone={!isEmbedMode}
+        onBiomeChange={setBiome}
+        onGradeChange={setGrade}
+        onSportsBallModeChange={setSportsBallMode}
+        onResetProgress={handleResetProgress}
+      />
+    </div>
   );
 }

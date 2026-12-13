@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { worldAudio } from "./audio";
 import { getBlockRenderer } from "./blocks/registry";
@@ -113,7 +115,7 @@ export function LessonOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6"
+      className="absolute inset-0 z-40 flex items-center justify-center p-4 sm:p-6"
       style={{ backgroundColor: "rgba(5, 8, 16, 0.76)" }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !celebrating) {
@@ -167,12 +169,6 @@ export function LessonOverlay({
               <span className="tabular-nums">
                 Stop {stopIndex + 1} of {totalStops}
               </span>
-              {block.standardCode && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{block.standardCode}</span>
-                </>
-              )}
             </div>
             <h2
               id="weavr-lesson-title"

@@ -1,3 +1,5 @@
+"use client";
+
 export function PadlockIcon({
   size = 18,
   className = "",

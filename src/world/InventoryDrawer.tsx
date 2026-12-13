@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect } from "react";
 import { CollectibleSvg } from "./components/CollectibleSvg";
 import {
@@ -13,6 +15,7 @@ import type { InventoryItemRecord } from "./types";
 interface InventoryDrawerProps {
   inventory: readonly InventoryItemRecord[];
   showingBack: boolean;
+  flushTop?: boolean;
   onToggleSpin: () => void;
   onToggleEquip: (itemId: string, variant: string) => void;
   onUnequipAll: () => void;
@@ -27,6 +30,7 @@ interface InventoryDrawerProps {
 export function InventoryDrawer({
   inventory,
   showingBack,
+  flushTop = false,
   onToggleSpin,
   onToggleEquip,
   onUnequipAll,
@@ -57,7 +61,9 @@ export function InventoryDrawer({
       role="dialog"
       aria-label="Trophy Bag"
       data-testid="trophy-bag-drawer"
-      className="pointer-events-auto fixed bottom-0 right-0 top-[68px] z-30 flex w-[370px] max-w-[92vw] flex-col border-l border-white/12 text-white shadow-2xl"
+      className={`pointer-events-auto absolute bottom-0 right-0 ${
+        flushTop ? "top-0" : "top-[68px]"
+      } z-30 flex w-[370px] max-w-[92vw] flex-col border-l border-white/12 text-white shadow-2xl`}
       style={{ backgroundColor: "rgba(18, 22, 34, 0.96)" }}
     >
       {/* Drawer Header */}

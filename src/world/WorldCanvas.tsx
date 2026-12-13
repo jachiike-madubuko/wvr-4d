@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -6,6 +8,7 @@ import { BIOMES } from "./biomes";
 import { clampLookAngles, cubicEaseOut, isBlockUnlocked, resolveSplineU } from "./logic";
 import {
   buildProceduralAvatar,
+  syncAvatarAppearance,
   syncAvatarGear,
   updateAvatarLocomotion,
   type ProceduralAvatarRig,
@@ -113,11 +116,13 @@ export function WorldCanvas(props: WorldCanvasProps) {
     previewBlend: number;
     previewExtraYaw: number;
     activeBiomeId: BiomeId | null;
+    activeBlockCount: number;
     activeBlocksSignature: string;
     reducedMotion: boolean;
     rebuildBiome: () => void;
     syncWaypoints: () => void;
     syncGear: () => void;
+    syncAppearance: () => void;
     startTransitTo: (stopIndex: number, openAfterArrive: boolean) => void;
   } | null>(null);
 
@@ -206,11 +211,13 @@ export function WorldCanvas(props: WorldCanvasProps) {
       previewBlend: 0,
       previewExtraYaw: 0,
       activeBiomeId: null as BiomeId | null,
+      activeBlockCount: 0,
       activeBlocksSignature: "",
       reducedMotion: reducedMotionQuery.matches,
       rebuildBiome: () => {},
       syncWaypoints: () => {},
       syncGear: () => {},
+      syncAppearance: () => {},
       startTransitTo: (_stopIndex: number, _openAfterArrive: boolean) => {},
     };
 
@@ -277,9 +284,10 @@ export function WorldCanvas(props: WorldCanvasProps) {
       scene.add(hemi, sun, rimLight);
       state.lights = [hemi, sun, rimLight];
 
-      // Guided spline curve
+      // Guided spline curve — dynamically scale Z depth for longer N-stop decks (e.g. 11 stops)
+      const zScale = Math.max(1, (curProps.blocks.length - 1) / 4);
       const curvePoints = biomeCfg.pathControlPoints.map(
-        ([x, y, z]) => new THREE.Vector3(x, y, z),
+        ([x, y, z]) => new THREE.Vector3(x, y, z * zScale),
       );
       const curve = new THREE.CatmullRomCurve3(curvePoints);
       state.curve = curve;
@@ -325,6 +333,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
 
       state.interactables = [...waypoints.interactables, ...env.interactables];
       state.activeBiomeId = curProps.biome;
+      state.activeBlockCount = curProps.blocks.length;
       state.activeBlocksSignature = curProps.blocks.map((b) => `${b.id}:${b.title}`).join("|");
 
       // Place avatar & camera cleanly at current stop facing down the open trail
@@ -378,6 +387,19 @@ export function WorldCanvas(props: WorldCanvasProps) {
       if (!state.avatarRig) return;
       syncAvatarGear(state.avatarRig, propsRef.current.loadout, maxAnisotropy);
       if (!propsRef.current.isHidden && state.activeBiomeId) {
+        renderer.render(scene, camera);
+      }
+    };
+
+    state.syncAppearance = () => {
+      if (!state.avatarRig) return;
+      const curProps = propsRef.current;
+      const biomeCfg = BIOMES[curProps.biome];
+      syncAvatarAppearance(state.avatarRig, {
+        ...curProps.avatar,
+        ringColor: curProps.avatar.ringColor || biomeCfg.accentHex,
+      });
+      if (!curProps.isHidden && state.activeBiomeId) {
         renderer.render(scene, camera);
       }
     };
@@ -785,14 +807,14 @@ export function WorldCanvas(props: WorldCanvasProps) {
     };
   }, []);
 
-  // 2. Rebuild biome cleanly when biome changes
+  // 2. Rebuild biome cleanly when biome or block count changes (for dynamic N-stop spline scaling)
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (eng.activeBiomeId !== props.biome) {
+    if (eng.activeBiomeId !== props.biome || eng.activeBlockCount !== props.blocks.length) {
       eng.rebuildBiome();
     }
-  }, [props.biome]);
+  }, [props.biome, props.blocks.length]);
 
   // 3. Sync waypoints whenever completedIds or grade/blocks change
   useEffect(() => {
@@ -807,6 +829,13 @@ export function WorldCanvas(props: WorldCanvasProps) {
     if (!eng) return;
     eng.syncGear();
   }, [props.loadout]);
+
+  // 3c. Sync avatar base colors in-place when switching students on a shared tablet
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.syncAppearance();
+  }, [props.avatar.face, props.avatar.hair, props.avatar.shirt, props.avatar.ringColor]);
 
   // 4. Trigger spline transit when targetStopIndex advances
   useEffect(() => {
@@ -849,7 +878,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
   return (
     <div
       ref={mountRef}
-      className={`fixed inset-0 h-full w-full overflow-hidden bg-black ${
+      className={`absolute inset-0 h-full w-full overflow-hidden bg-black ${
         props.isHidden ? "invisible pointer-events-none" : ""
       }`}
       aria-hidden={props.isHidden}
