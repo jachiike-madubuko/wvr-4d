@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root {
+  --pin-hook: #ffe566;
+  --pin-hook-ink: #3b2500;
+  --pin-try: #6ec8ff;
+  --pin-try-ink: #04233a;
+  --pin-check: #7dffb3;
+  --pin-check-ink: #04301a;
+  --pin-next: #e4a7ff;
+  --pin-next-ink: #2a0840;
+
+  --student-bg: #000000;
+  --student-lock: #3f3f46;
+  --radius-pin: 1.35rem;
+  --ease-pin: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--student-bg);
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@keyframes weavr-burst-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bx) * 1.6), calc(-50% + var(--by) * 1.6 - 18px)) scale(0.7);
+  }
+}
+
+@keyframes weavr-lock-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes weavr-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-weavr-burst {
+  animation: weavr-burst-pop 540ms var(--ease-pin) forwards;
+}
+
+.animate-weavr-shake {
+  animation: weavr-lock-shake 480ms ease-in-out;
+}
+
+.animate-weavr-card {
+  animation: weavr-card-enter 220ms var(--ease-pin) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-weavr-burst,
+  .animate-weavr-shake,
+  .animate-weavr-card {
+    animation: none !important;
+  }
+}

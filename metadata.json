@@ -1,0 +1,6 @@
+{
+  "name": "Weavr Student Blocks 3D World",
+  "description": "Modular, reusable 3D interactive lesson trail engine with swappable interest biomes, grade-scalable academic cores, and pop-out 2D lesson blocks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
